@@ -1,8 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import useSWR from 'swr'
-import { Search, Shield, ShieldCheck, ShieldX, AlertTriangle, CheckCircle2, XCircle, Database } from 'lucide-react'
+import { Search, Shield, ShieldCheck, ShieldX, AlertTriangle, CheckCircle2, XCircle, Database, Camera, MessageSquare, X, Send, UploadCloud } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -30,6 +30,16 @@ interface CheckResponse {
   total: number
   query: string
   message?: string
+}
+
+interface ScanResponse {
+  status: string
+  detected_text?: string
+  brand?: string
+  model?: string
+  certificate_number?: string
+  valid_until?: string
+  category?: string
 }
 
 const fetcher = (url: string) => fetch(url).then(res => res.json())
@@ -72,13 +82,92 @@ function HeroSection({
   searchQuery, 
   setSearchQuery, 
   onSearch, 
-  isSearching 
+  isSearching,
+  scanFile,
+  setScanFile,
+  onScan,
+  isScanning
 }: { 
   searchQuery: string
   setSearchQuery: (q: string) => void
   onSearch: () => void
   isSearching: boolean
+  scanFile: File | null
+  setScanFile: (file: File | null) => void
+  onScan: () => void
+  isScanning: boolean
 }) {
+  const [isDragging, setIsDragging] = useState(false)
+  const [isCameraOpen, setIsCameraOpen] = useState(false)
+  const videoRef = useRef<HTMLVideoElement>(null)
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragging(true)
+  }
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragging(false)
+  }
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragging(false)
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      setScanFile(e.dataTransfer.files[0])
+    }
+  }
+
+  const startCamera = async () => {
+    setIsCameraOpen(true)
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream
+        videoRef.current.play()
+      }
+    } catch (err) {
+      console.error("Error accessing camera:", err)
+      alert("Could not access camera. Please check permissions.")
+      setIsCameraOpen(false)
+    }
+  }
+
+  const stopCamera = () => {
+    if (videoRef.current && videoRef.current.srcObject) {
+      const stream = videoRef.current.srcObject as MediaStream
+      stream.getTracks().forEach(track => track.stop())
+      videoRef.current.srcObject = null
+    }
+    setIsCameraOpen(false)
+  }
+
+  const capturePhoto = () => {
+    if (videoRef.current) {
+      const canvas = document.createElement('canvas')
+      canvas.width = videoRef.current.videoWidth
+      canvas.height = videoRef.current.videoHeight
+      const ctx = canvas.getContext('2d')
+      if (ctx) {
+        ctx.drawImage(videoRef.current, 0, 0)
+        canvas.toBlob(blob => {
+          if (blob) {
+            const file = new File([blob], "camera-capture.jpg", { type: "image/jpeg" })
+            setScanFile(file)
+            stopCamera()
+          }
+        }, "image/jpeg")
+      }
+    }
+  }
+
+  useEffect(() => {
+    return () => {
+      stopCamera()
+    }
+  }, [])
+
   return (
     <section className="border-b bg-gradient-to-b from-primary/5 to-background py-12 md:py-20">
       <div className="container mx-auto px-4 text-center">
@@ -125,11 +214,121 @@ function HeroSection({
               )}
             </Button>
           </div>
-          <p className="mt-3 text-sm text-muted-foreground">
+
+          <div className="mx-auto mt-6 max-w-xl flex items-center justify-center">
+            <div className="w-full flex items-center gap-2 py-2">
+              <div className="h-px bg-border flex-1"></div>
+              <span className="text-xs text-muted-foreground font-medium uppercase tracking-wider">OR SCAN LABEL</span>
+              <div className="h-px bg-border flex-1"></div>
+            </div>
+          </div>
+          
+          <div 
+            className={`mx-auto mt-4 max-w-xl rounded-xl border-2 border-dashed p-6 transition-colors ${
+              isDragging ? 'border-primary bg-primary/10' : 'border-border bg-background/50 hover:bg-background/80'
+            }`}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+          >
+            <div className="flex flex-col items-center justify-center gap-5 text-center sm:flex-row sm:text-left">
+              <div className="hidden sm:flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <UploadCloud className="size-6" />
+              </div>
+              <div className="flex-1 space-y-1">
+                <p className="text-sm font-medium">Upload or scan your camera label</p>
+                <p className="text-xs text-muted-foreground">Drag & drop an image, or choose an option below</p>
+              </div>
+              
+              <div className="flex flex-row gap-2 w-full sm:w-auto">
+                <div className="relative flex-1 sm:flex-none">
+                  <Input
+                    type="file"
+                    accept="image/png, image/jpeg, image/*"
+                    onChange={(e) => setScanFile(e.target.files?.[0] || null)}
+                    className="absolute inset-0 z-10 w-full h-full opacity-0 cursor-pointer"
+                    title="Upload File"
+                  />
+                  <Button type="button" variant="outline" className="w-full relative pointer-events-none gap-2">
+                    <UploadCloud className="size-4" />
+                    File
+                  </Button>
+                </div>
+                <div className="relative flex-1 sm:flex-none">
+                  <Input
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    onChange={(e) => setScanFile(e.target.files?.[0] || null)}
+                    className="absolute inset-0 z-10 w-full h-full opacity-0 cursor-pointer sm:hidden"
+                    title="Take Photo"
+                  />
+                  <Button type="button" className="w-full gap-2" onClick={startCamera}>
+                    <Camera className="size-4" />
+                    Camera
+                  </Button>
+                </div>
+              </div>
+            </div>
+            
+            {scanFile && (
+              <div className="mt-4 flex items-center justify-between rounded-md border bg-muted/50 p-3">
+                <span className="text-sm font-medium truncate max-w-[200px] sm:max-w-xs" title={scanFile.name}>{scanFile.name}</span>
+                <Button 
+                  onClick={onScan} 
+                  disabled={isScanning}
+                  size="sm"
+                >
+                  {isScanning ? (
+                    <>
+                      <Spinner className="mr-2 size-3" /> Scanning...
+                    </>
+                  ) : (
+                    <>
+                      <Camera className="mr-2 size-3" /> Scan Now
+                    </>
+                  )}
+                </Button>
+              </div>
+            )}
+          </div>
+
+          <p className="mt-6 text-sm text-muted-foreground">
             Try searching: Hikvision, CP Plus, Dahua, Honeywell, Bosch, Axis, Godrej
           </p>
         </div>
       </div>
+
+      {isCameraOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm p-4">
+          <Card className="w-full max-w-lg shadow-xl overflow-hidden">
+            <CardHeader className="flex flex-row items-center justify-between p-4 bg-muted/50 space-y-0">
+              <CardTitle className="text-base font-medium">Scan Label</CardTitle>
+              <Button variant="ghost" size="icon" onClick={stopCamera} className="size-8">
+                <X className="size-4" />
+              </Button>
+            </CardHeader>
+            <CardContent className="p-0 relative bg-black flex flex-col items-center justify-center min-h-[300px]">
+              <video 
+                ref={videoRef} 
+                className="w-full max-h-[60vh] object-contain" 
+                playsInline 
+                muted 
+                autoPlay
+              />
+              <div className="absolute bottom-4 left-0 right-0 flex justify-center">
+                <Button 
+                  size="icon" 
+                  className="rounded-full size-16 p-0 border-4 border-white/50 shadow-lg hover:border-white hover:scale-105 transition-all bg-primary/80 backdrop-blur-md"
+                  onClick={capturePhoto}
+                >
+                  <Camera className="size-8 text-white" />
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
     </section>
   )
 }
@@ -237,6 +436,118 @@ function ResultCard({ results, query }: { results: Device[], query: string }) {
   )
 }
 
+function ScanResultCard({ result }: { result: ScanResponse }) {
+  const isCertified = result.status === "Certified"
+  const isError = result.status === "Error"
+
+  if (isError) {
+    return (
+      <div className="space-y-4">
+        <h3 className="text-lg font-semibold">Scan Result</h3>
+        <Card className="border-destructive/30 bg-destructive/5">
+          <CardHeader>
+            <div className="flex items-center gap-3">
+              <div className="flex size-12 items-center justify-center rounded-full bg-destructive/10">
+                <AlertTriangle className="size-6 text-destructive" />
+              </div>
+              <div>
+                <CardTitle className="text-destructive">Scan Failed</CardTitle>
+                <CardDescription>{result.detected_text || "An error occurred during scanning"}</CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+        </Card>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-4">
+      <h3 className="text-lg font-semibold">Scan Result</h3>
+      <Card className={isCertified ? "border-success/30 bg-success/5" : "border-destructive/30 bg-destructive/5"}>
+        <CardHeader>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex items-center gap-3">
+              <div className={`flex size-12 items-center justify-center rounded-full ${
+                isCertified ? 'bg-success/10' : 'bg-destructive/10'
+              }`}>
+                {isCertified ? (
+                  <CheckCircle2 className="size-6 text-success" />
+                ) : (
+                  <XCircle className="size-6 text-destructive" />
+                )}
+              </div>
+              <div>
+                <CardTitle className={isCertified ? 'text-success' : 'text-destructive'}>
+                  {isCertified ? 'Certified' : 'Not Certified'}
+                </CardTitle>
+                <CardDescription>BIS/STQC Compliance Status</CardDescription>
+              </div>
+            </div>
+            <Badge 
+              variant={isCertified ? 'default' : 'destructive'}
+              className={isCertified ? 'bg-success text-success-foreground' : ''}
+            >
+              {isCertified ? 'Verified' : 'Unverified'}
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {result.detected_text && (
+              <div className="rounded-md bg-background/50 p-3 text-sm border">
+                <p className="font-medium text-muted-foreground mb-1">Detected Text:</p>
+                <p className="font-mono">{result.detected_text}</p>
+              </div>
+            )}
+            
+            {isCertified && (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 pt-2">
+                {result.brand && (
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground">Brand</p>
+                    <p className="text-base font-semibold">{result.brand}</p>
+                  </div>
+                )}
+                {result.model && (
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground">Model</p>
+                    <p className="text-base font-semibold">{result.model}</p>
+                  </div>
+                )}
+                {result.certificate_number && (
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground">Certificate No.</p>
+                    <p className="text-base font-semibold font-mono">{result.certificate_number}</p>
+                  </div>
+                )}
+                {result.valid_until && (
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground">Valid Until</p>
+                    <p className="text-base font-semibold">
+                      {new Date(result.valid_until).toLocaleDateString('en-IN', {
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric'
+                      })}
+                    </p>
+                  </div>
+                )}
+                {result.category && (
+                  <div className="sm:col-span-2 lg:col-span-4">
+                    <p className="text-sm font-medium text-muted-foreground">Category</p>
+                    <Badge variant="outline" className="mt-1">{result.category}</Badge>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+
 function DevicesTable({ devices, isLoading }: { devices: Device[], isLoading: boolean }) {
   if (isLoading) {
     return (
@@ -321,10 +632,146 @@ function Footer() {
   )
 }
 
+function ChatbotWidget() {
+  const [isOpen, setIsOpen] = useState(false)
+  const [messages, setMessages] = useState<{role: string, text: string}[]>([])
+  const [input, setInput] = useState('')
+  const [isLoading, setIsLoading] = useState(false)
+
+  const suggestedQuestions = [
+    "What is BIS certification?",
+    "Which CCTV brands are certified?",
+    "How to check my camera model?",
+  ]
+
+  const handleSend = async (textToSend: string) => {
+    if (!textToSend.trim() || isLoading) return
+    const userMessage = { role: 'user', text: textToSend }
+    setMessages(prev => [...prev, userMessage])
+    if (textToSend === input) setInput('')
+    setIsLoading(true)
+
+    try {
+      const apiKey = "AIzaSyAmt9OPgbzQh-gX33MeZEUxRDPBw4MB9GY"
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`
+      
+      const contents = [...messages, userMessage].map(msg => ({
+        role: msg.role === 'user' ? 'user' : 'model',
+        parts: [{ text: msg.text }]
+      }))
+
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{ text: "You are a helpful expert guide about CCTV cameras. Answer questions related to CCTV, models, BIS/STQC certification. Keep responses concise." }]
+          },
+          contents: contents
+        })
+      })
+      
+      const data = await response.json()
+      if (data.candidates && data.candidates[0].content.parts[0].text) {
+        setMessages(prev => [...prev, { role: 'model', text: data.candidates[0].content.parts[0].text }])
+      } else {
+        setMessages(prev => [...prev, { role: 'model', text: "Sorry, I couldn't understand that." }])
+      }
+    } catch (error) {
+      console.error(error)
+      setMessages(prev => [...prev, { role: 'model', text: "Error connecting to the AI." }])
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const sendMessage = () => handleSend(input)
+
+  return (
+    <>
+      {!isOpen && (
+        <Button 
+          onClick={() => setIsOpen(true)}
+          className="fixed bottom-6 right-6 size-14 rounded-full shadow-lg"
+        >
+          <MessageSquare className="size-6" />
+        </Button>
+      )}
+      {isOpen && (
+        <Card className="fixed bottom-6 right-6 w-80 sm:w-96 shadow-xl z-50 flex flex-col h-[500px] max-h-[80vh]">
+          <CardHeader className="p-4 border-b bg-primary text-primary-foreground rounded-t-xl flex flex-row items-center justify-between space-y-0">
+            <CardTitle className="text-base font-medium flex items-center gap-2">
+              <MessageSquare className="size-4" /> CCTV Assistant
+            </CardTitle>
+            <Button variant="ghost" size="icon" className="size-8 hover:bg-primary-foreground/10 text-primary-foreground" onClick={() => setIsOpen(false)}>
+              <X className="size-4" />
+            </Button>
+          </CardHeader>
+          <CardContent className="flex-1 overflow-y-auto p-4 space-y-4 bg-muted/20">
+            {messages.length === 0 && (
+              <div className="flex flex-col items-center gap-3 mt-4">
+                <div className="text-center text-sm text-muted-foreground mb-2">
+                  Hi! Ask me anything about CCTV cameras or BIS certification.
+                </div>
+                <div className="flex flex-wrap justify-center gap-2">
+                  {suggestedQuestions.map((q, idx) => (
+                    <Badge 
+                      key={idx} 
+                      variant="secondary" 
+                      className="cursor-pointer hover:bg-primary/20 text-xs py-1.5 px-3 font-normal text-center"
+                      onClick={() => handleSend(q)}
+                    >
+                      {q}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            )}
+            {messages.map((msg, i) => (
+              <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                <div className={`max-w-[85%] rounded-lg px-3 py-2 text-sm ${
+                  msg.role === 'user' 
+                    ? 'bg-primary text-primary-foreground' 
+                    : 'bg-muted border border-border'
+                }`}>
+                  {msg.text}
+                </div>
+              </div>
+            ))}
+            {isLoading && (
+              <div className="flex justify-start">
+                <div className="bg-muted border border-border rounded-lg px-3 py-2 text-sm flex items-center gap-2">
+                  <Spinner className="size-3" /> Thinking...
+                </div>
+              </div>
+            )}
+          </CardContent>
+          <div className="p-3 border-t bg-background rounded-b-xl flex gap-2">
+            <Input 
+              value={input} 
+              onChange={e => setInput(e.target.value)} 
+              onKeyDown={e => e.key === 'Enter' && sendMessage()}
+              placeholder="Type your message..." 
+              className="flex-1"
+            />
+            <Button size="icon" onClick={sendMessage} disabled={isLoading || !input.trim()}>
+              <Send className="size-4" />
+            </Button>
+          </div>
+        </Card>
+      )}
+    </>
+  )
+}
+
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
   
+  const [scanFile, setScanFile] = useState<File | null>(null)
+  const [isScanning, setIsScanning] = useState(false)
+  const [scanResult, setScanResult] = useState<ScanResponse | null>(null)
+
   const { data: devicesData, isLoading: isLoadingDevices } = useSWR<DevicesResponse>(
     '/api/devices',
     fetcher
@@ -338,6 +785,31 @@ export default function Home() {
   const handleSearch = () => {
     if (searchQuery.length >= 2) {
       setSearchTerm(searchQuery)
+      setScanResult(null)
+    }
+  }
+
+  const handleScan = async () => {
+    if (!scanFile) return
+    setIsScanning(true)
+    setScanResult(null)
+    setSearchTerm('')
+
+    const formData = new FormData()
+    formData.append('image', scanFile)
+
+    try {
+      const response = await fetch('/api/scan', {
+        method: 'POST',
+        body: formData,
+      })
+      const data = await response.json()
+      setScanResult(data)
+    } catch (error) {
+      console.error("Scan error:", error)
+      setScanResult({ status: "Error", detected_text: "Failed to connect to scanner API" })
+    } finally {
+      setIsScanning(false)
     }
   }
 
@@ -352,10 +824,23 @@ export default function Home() {
           setSearchQuery={setSearchQuery}
           onSearch={handleSearch}
           isSearching={isSearching}
+          scanFile={scanFile}
+          setScanFile={setScanFile}
+          onScan={handleScan}
+          isScanning={isScanning}
         />
 
+        {/* Scan Results */}
+        {scanResult && (
+          <section className="py-8">
+            <div className="container mx-auto px-4">
+              <ScanResultCard result={scanResult} />
+            </div>
+          </section>
+        )}
+
         {/* Search Results */}
-        {searchTerm && (
+        {!scanResult && searchTerm && (
           <section className="py-8">
             <div className="container mx-auto px-4">
               {isSearching ? (
@@ -395,6 +880,7 @@ export default function Home() {
       </main>
 
       <Footer />
+      <ChatbotWidget />
     </div>
   )
 }

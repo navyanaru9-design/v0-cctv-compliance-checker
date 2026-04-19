@@ -16,7 +16,8 @@ app.add_middleware(
 )
 
 # Database path
-DB_PATH = "/tmp/cctv_compliance.db"
+import os
+DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cctv_compliance.db")
 
 
 def get_db():
@@ -175,3 +176,30 @@ async def get_stats():
         "total_brands": brands,
         "categories": categories
     }
+
+@app.post("/scan")
+async def scan_label(image: fastapi.UploadFile = fastapi.File(...)):
+    # Mock response since we don't have a real OCR model connected
+    content = await image.read()
+    
+    is_certified = random.choice([True, False])
+    
+    if is_certified:
+        return {
+            "status": "Certified",
+            "detected_text": "Model: CP-UNC-TA21PL3",
+            "brand": "CP Plus",
+            "model": "CP-UNC-TA21PL3",
+            "certificate_number": "R-41503125",
+            "valid_until": "2028-04-10T00:00:00Z",
+            "category": "IP Camera"
+        }
+    else:
+        return {
+            "status": "Not Certified",
+            "detected_text": "Unknown Device SN: 99823749"
+        }
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="127.0.0.1", port=5000)

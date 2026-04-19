@@ -5,12 +5,14 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: true,
   },
   async rewrites() {
-    return [
-      {
-        source: '/api/:path*',
-        destination: 'https://v0-cctv-compliance-checker.onrender.com/:path*',
-      },
-    ]
+    return {
+      fallback: [
+        {
+          source: '/api/:path*',
+          destination: 'https://v0-cctv-compliance-checker.onrender.com/:path*',
+        },
+      ]
+    }
   },
 }
 

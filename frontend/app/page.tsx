@@ -822,8 +822,8 @@ function ChatbotWidget() {
             {messages.map((msg, i) => (
               <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                 <div className={`max-w-[85%] rounded-lg px-3 py-2 text-sm ${msg.role === 'user'
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-muted border border-border'
+                  ? 'bg-primary text-primary-foreground'
+                  : 'bg-muted border border-border'
                   }`}>
                   {msg.text}
                 </div>

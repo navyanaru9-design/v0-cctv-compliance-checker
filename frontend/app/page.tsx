@@ -69,9 +69,9 @@ function Navbar({ forcedLogin = false }: { forcedLogin?: boolean }) {
                 Powered by BIS Database
               </Badge>
             </div>
-            
+
             {status === "loading" ? (
-               <div className="size-8 rounded-full bg-primary-foreground/20 animate-pulse" />
+              <div className="size-8 rounded-full bg-primary-foreground/20 animate-pulse" />
             ) : session ? (
               <div className="flex items-center gap-3">
                 {session.user?.image && (
@@ -79,8 +79,8 @@ function Navbar({ forcedLogin = false }: { forcedLogin?: boolean }) {
                   <img src={session.user.image} alt="Profile" className="size-8 rounded-full border border-primary-foreground/20" />
                 )}
                 <span className="text-sm font-medium hidden sm:inline-block">{session.user?.name}</span>
-                <Button 
-                  variant="ghost" 
+                <Button
+                  variant="ghost"
                   size="icon"
                   onClick={() => signOut()}
                   className="hover:bg-primary-foreground/10 text-primary-foreground"
@@ -90,8 +90,8 @@ function Navbar({ forcedLogin = false }: { forcedLogin?: boolean }) {
                 </Button>
               </div>
             ) : (
-              <Button 
-                variant="secondary" 
+              <Button
+                variant="secondary"
                 size="sm"
                 onClick={() => setShowLogin(true)}
                 className="bg-primary-foreground text-primary hover:bg-primary-foreground/90 font-medium"
@@ -108,7 +108,7 @@ function Navbar({ forcedLogin = false }: { forcedLogin?: boolean }) {
           <Card className="w-full max-w-md shadow-xl overflow-hidden border-2 border-primary/20">
             <CardHeader className="flex flex-row items-center justify-between p-4 bg-primary text-primary-foreground space-y-0">
               <CardTitle className="text-lg font-semibold flex items-center gap-2">
-                <Shield className="size-5" /> Admin Login
+                <Shield className="size-5" /> Login
               </CardTitle>
               {!forcedLogin && (
                 <Button variant="ghost" size="icon" onClick={() => setShowLogin(false)} className="size-8 hover:bg-primary-foreground/10 text-primary-foreground">
@@ -118,8 +118,8 @@ function Navbar({ forcedLogin = false }: { forcedLogin?: boolean }) {
             </CardHeader>
             <CardContent className="p-6">
               <div className="flex flex-col items-center justify-center py-4">
-                <Button 
-                  onClick={() => signIn('google')} 
+                <Button
+                  onClick={() => signIn('google')}
                   variant="outline"
                   className="w-full flex items-center justify-center gap-3 h-12 text-base font-medium hover:bg-slate-50"
                 >
@@ -163,16 +163,16 @@ function WarningBanner() {
   )
 }
 
-function HeroSection({ 
-  searchQuery, 
-  setSearchQuery, 
-  onSearch, 
+function HeroSection({
+  searchQuery,
+  setSearchQuery,
+  onSearch,
   isSearching,
   scanFile,
   setScanFile,
   onScan,
   isScanning
-}: { 
+}: {
   searchQuery: string
   setSearchQuery: (q: string) => void
   onSearch: () => void
@@ -265,10 +265,10 @@ function HeroSection({
             Check Your CCTV Compliance
           </h2>
           <p className="mb-8 text-lg text-muted-foreground text-pretty">
-            Verify if your CCTV devices meet the mandatory BIS/STQC certification requirements 
+            Verify if your CCTV devices meet the mandatory BIS/STQC certification requirements
             as per the Government of India directive effective from April 1, 2026.
           </p>
-          
+
           <div className="mx-auto flex max-w-xl flex-col gap-3 sm:flex-row">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
@@ -281,8 +281,8 @@ function HeroSection({
                 className="h-12 pl-10 text-base"
               />
             </div>
-            <Button 
-              onClick={onSearch} 
+            <Button
+              onClick={onSearch}
               disabled={isSearching || searchQuery.length < 2}
               className="h-12 px-8"
             >
@@ -307,11 +307,10 @@ function HeroSection({
               <div className="h-px bg-border flex-1"></div>
             </div>
           </div>
-          
-          <div 
-            className={`mx-auto mt-4 max-w-xl rounded-xl border-2 border-dashed p-6 transition-colors ${
-              isDragging ? 'border-primary bg-primary/10' : 'border-border bg-background/50 hover:bg-background/80'
-            }`}
+
+          <div
+            className={`mx-auto mt-4 max-w-xl rounded-xl border-2 border-dashed p-6 transition-colors ${isDragging ? 'border-primary bg-primary/10' : 'border-border bg-background/50 hover:bg-background/80'
+              }`}
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
@@ -324,7 +323,7 @@ function HeroSection({
                 <p className="text-sm font-medium">Upload or scan your camera label</p>
                 <p className="text-xs text-muted-foreground">Drag & drop an image, or choose an option below</p>
               </div>
-              
+
               <div className="flex flex-row gap-2 w-full sm:w-auto">
                 <div className="relative flex-1 sm:flex-none">
                   <Input
@@ -355,12 +354,12 @@ function HeroSection({
                 </div>
               </div>
             </div>
-            
+
             {scanFile && (
               <div className="mt-4 flex items-center justify-between rounded-md border bg-muted/50 p-3">
                 <span className="text-sm font-medium truncate max-w-[200px] sm:max-w-xs" title={scanFile.name}>{scanFile.name}</span>
-                <Button 
-                  onClick={onScan} 
+                <Button
+                  onClick={onScan}
                   disabled={isScanning}
                   size="sm"
                 >
@@ -394,16 +393,16 @@ function HeroSection({
               </Button>
             </CardHeader>
             <CardContent className="p-0 relative bg-black flex flex-col items-center justify-center min-h-[300px]">
-              <video 
-                ref={videoRef} 
-                className="w-full max-h-[60vh] object-contain" 
-                playsInline 
-                muted 
+              <video
+                ref={videoRef}
+                className="w-full max-h-[60vh] object-contain"
+                playsInline
+                muted
                 autoPlay
               />
               <div className="absolute bottom-4 left-0 right-0 flex justify-center">
-                <Button 
-                  size="icon" 
+                <Button
+                  size="icon"
                   className="rounded-full size-16 p-0 border-4 border-white/50 shadow-lg hover:border-white hover:scale-105 transition-all bg-primary/80 backdrop-blur-md"
                   onClick={capturePhoto}
                 >
@@ -437,7 +436,7 @@ function ResultCard({ results, query }: { results: Device[], query: string }) {
         </CardHeader>
         <CardContent>
           <p className="text-sm text-muted-foreground">
-            This device may not be certified. Please check the exact brand and model name, 
+            This device may not be certified. Please check the exact brand and model name,
             or contact the manufacturer for certification details.
           </p>
         </CardContent>
@@ -451,19 +450,18 @@ function ResultCard({ results, query }: { results: Device[], query: string }) {
         Found {results.length} certified device{results.length > 1 ? 's' : ''} for &quot;{query}&quot;
       </h3>
       {results.map((device) => (
-        <Card 
-          key={device.id} 
-          className={device.certified 
-            ? "border-success/30 bg-success/5" 
+        <Card
+          key={device.id}
+          className={device.certified
+            ? "border-success/30 bg-success/5"
             : "border-destructive/30 bg-destructive/5"
           }
         >
           <CardHeader>
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               <div className="flex items-center gap-3">
-                <div className={`flex size-12 items-center justify-center rounded-full ${
-                  device.certified ? 'bg-success/10' : 'bg-destructive/10'
-                }`}>
+                <div className={`flex size-12 items-center justify-center rounded-full ${device.certified ? 'bg-success/10' : 'bg-destructive/10'
+                  }`}>
                   {device.certified ? (
                     <CheckCircle2 className="size-6 text-success" />
                   ) : (
@@ -477,7 +475,7 @@ function ResultCard({ results, query }: { results: Device[], query: string }) {
                   <CardDescription>BIS/STQC Compliance Status</CardDescription>
                 </div>
               </div>
-              <Badge 
+              <Badge
                 variant={device.certified ? 'default' : 'destructive'}
                 className={device.certified ? 'bg-success text-success-foreground' : ''}
               >
@@ -553,9 +551,8 @@ function ScanResultCard({ result }: { result: ScanResponse }) {
         <CardHeader>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex items-center gap-3">
-              <div className={`flex size-12 items-center justify-center rounded-full ${
-                isCertified ? 'bg-success/10' : 'bg-destructive/10'
-              }`}>
+              <div className={`flex size-12 items-center justify-center rounded-full ${isCertified ? 'bg-success/10' : 'bg-destructive/10'
+                }`}>
                 {isCertified ? (
                   <CheckCircle2 className="size-6 text-success" />
                 ) : (
@@ -569,7 +566,7 @@ function ScanResultCard({ result }: { result: ScanResponse }) {
                 <CardDescription>BIS/STQC Compliance Status</CardDescription>
               </div>
             </div>
-            <Badge 
+            <Badge
               variant={isCertified ? 'default' : 'destructive'}
               className={isCertified ? 'bg-success text-success-foreground' : ''}
             >
@@ -585,7 +582,7 @@ function ScanResultCard({ result }: { result: ScanResponse }) {
                 <p className="font-mono">{result.detected_text}</p>
               </div>
             )}
-            
+
             {isCertified && (
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 pt-2">
                 {result.brand && (
@@ -710,12 +707,12 @@ function Footer() {
         </div>
         <div className="mt-6 flex flex-col sm:flex-row items-center justify-between border-t pt-6 text-sm text-muted-foreground">
           <p className="text-center sm:text-left mb-4 sm:mb-0">
-            This is a demonstration application. For official certification verification, 
+            This is a demonstration application. For official certification verification,
             please visit the official BIS website.
           </p>
-          <a 
-            href="https://forms.gle/rMGarGuMear3Aceh9" 
-            target="_blank" 
+          <a
+            href="https://forms.gle/rMGarGuMear3Aceh9"
+            target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-9 px-4 py-2"
           >
@@ -729,7 +726,7 @@ function Footer() {
 
 function ChatbotWidget() {
   const [isOpen, setIsOpen] = useState(false)
-  const [messages, setMessages] = useState<{role: string, text: string}[]>([])
+  const [messages, setMessages] = useState<{ role: string, text: string }[]>([])
   const [input, setInput] = useState('')
   const [isLoading, setIsLoading] = useState(false)
 
@@ -749,7 +746,7 @@ function ChatbotWidget() {
     try {
       const apiKey = "AIzaSyAmt9OPgbzQh-gX33MeZEUxRDPBw4MB9GY"
       const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`
-      
+
       const contents = [...messages, userMessage].map(msg => ({
         role: msg.role === 'user' ? 'user' : 'model',
         parts: [{ text: msg.text }]
@@ -765,7 +762,7 @@ function ChatbotWidget() {
           contents: contents
         })
       })
-      
+
       const data = await response.json()
       if (data.candidates && data.candidates[0].content.parts[0].text) {
         setMessages(prev => [...prev, { role: 'model', text: data.candidates[0].content.parts[0].text }])
@@ -785,7 +782,7 @@ function ChatbotWidget() {
   return (
     <>
       {!isOpen && (
-        <Button 
+        <Button
           onClick={() => setIsOpen(true)}
           className="fixed bottom-6 right-6 size-14 rounded-full shadow-lg"
         >
@@ -810,9 +807,9 @@ function ChatbotWidget() {
                 </div>
                 <div className="flex flex-wrap justify-center gap-2">
                   {suggestedQuestions.map((q, idx) => (
-                    <Badge 
-                      key={idx} 
-                      variant="secondary" 
+                    <Badge
+                      key={idx}
+                      variant="secondary"
                       className="cursor-pointer hover:bg-primary/20 text-xs py-1.5 px-3 font-normal text-center"
                       onClick={() => handleSend(q)}
                     >
@@ -824,11 +821,10 @@ function ChatbotWidget() {
             )}
             {messages.map((msg, i) => (
               <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                <div className={`max-w-[85%] rounded-lg px-3 py-2 text-sm ${
-                  msg.role === 'user' 
-                    ? 'bg-primary text-primary-foreground' 
+                <div className={`max-w-[85%] rounded-lg px-3 py-2 text-sm ${msg.role === 'user'
+                    ? 'bg-primary text-primary-foreground'
                     : 'bg-muted border border-border'
-                }`}>
+                  }`}>
                   {msg.text}
                 </div>
               </div>
@@ -842,11 +838,11 @@ function ChatbotWidget() {
             )}
           </CardContent>
           <div className="p-3 border-t bg-background rounded-b-xl flex gap-2">
-            <Input 
-              value={input} 
-              onChange={e => setInput(e.target.value)} 
+            <Input
+              value={input}
+              onChange={e => setInput(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && sendMessage()}
-              placeholder="Type your message..." 
+              placeholder="Type your message..."
               className="flex-1"
             />
             <Button size="icon" onClick={sendMessage} disabled={isLoading || !input.trim()}>
@@ -863,7 +859,7 @@ export default function Home() {
   const { data: session, status } = useSession()
   const [searchQuery, setSearchQuery] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
-  
+
   const [scanFile, setScanFile] = useState<File | null>(null)
   const [isScanning, setIsScanning] = useState(false)
   const [scanResult, setScanResult] = useState<ScanResponse | null>(null)
@@ -929,9 +925,9 @@ export default function Home() {
     <div className="flex min-h-screen flex-col">
       <Navbar />
       <WarningBanner />
-      
+
       <main className="flex-1">
-        <HeroSection 
+        <HeroSection
           searchQuery={searchQuery}
           setSearchQuery={setSearchQuery}
           onSearch={handleSearch}
@@ -983,9 +979,9 @@ export default function Home() {
                 </Badge>
               )}
             </div>
-            <DevicesTable 
-              devices={devicesData?.devices || []} 
-              isLoading={isLoadingDevices} 
+            <DevicesTable
+              devices={devicesData?.devices || []}
+              isLoading={isLoadingDevices}
             />
           </div>
         </section>

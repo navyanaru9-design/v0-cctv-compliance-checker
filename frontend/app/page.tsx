@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 import useSWR from 'swr'
-import { Search, Shield, ShieldCheck, ShieldX, AlertTriangle, CheckCircle2, XCircle, Database, Camera, MessageSquare, X, Send, UploadCloud, LogOut, User } from 'lucide-react'
+import { Search, Shield, ShieldCheck, ShieldX, AlertTriangle, CheckCircle2, XCircle, Database, Camera, MessageSquare, X, Send, UploadCloud, LogOut, User, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useSession, signIn, signOut } from "next-auth/react"
 import { Input } from '@/components/ui/input'
@@ -795,9 +795,14 @@ function ChatbotWidget() {
             <CardTitle className="text-base font-medium flex items-center gap-2">
               <MessageSquare className="size-4" /> CCTV Assistant
             </CardTitle>
-            <Button variant="ghost" size="icon" className="size-8 hover:bg-primary-foreground/10 text-primary-foreground" onClick={() => setIsOpen(false)}>
-              <X className="size-4" />
-            </Button>
+            <div className="flex items-center gap-1">
+              <Button variant="ghost" size="icon" className="size-8 hover:bg-primary-foreground/10 text-primary-foreground" onClick={() => setMessages([])} title="New Chat">
+                <Plus className="size-4" />
+              </Button>
+              <Button variant="ghost" size="icon" className="size-8 hover:bg-primary-foreground/10 text-primary-foreground" onClick={() => setIsOpen(false)} title="Close">
+                <X className="size-4" />
+              </Button>
+            </div>
           </CardHeader>
           <CardContent className="flex-1 overflow-y-auto p-4 space-y-4 bg-muted/20">
             {messages.length === 0 && (

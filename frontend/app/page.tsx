@@ -172,7 +172,8 @@ function HeroSection({
   scanFile,
   setScanFile,
   onScan,
-  isScanning
+  isScanning,
+  onClearSearch
 }: {
   searchQuery: string
   setSearchQuery: (q: string) => void
@@ -182,6 +183,7 @@ function HeroSection({
   setScanFile: (file: File | null) => void
   onScan: () => void
   isScanning: boolean
+  onClearSearch: () => void
 }) {
   const [isDragging, setIsDragging] = useState(false)
   const [isCameraOpen, setIsCameraOpen] = useState(false)
@@ -279,8 +281,19 @@ function HeroSection({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && onSearch()}
-                className="h-12 pl-10 text-base"
+                className="h-12 pl-10 pr-10 text-base"
               />
+              {searchQuery && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 size-8 hover:bg-transparent text-muted-foreground hover:text-foreground"
+                  onClick={onClearSearch}
+                  title="Clear search"
+                >
+                  <X className="size-4" />
+                </Button>
+              )}
             </div>
             <Button
               onClick={onSearch}
@@ -885,6 +898,12 @@ export default function Home() {
     }
   }
 
+  const handleClearSearch = () => {
+    setSearchQuery('')
+    setSearchTerm('')
+    setScanResult(null)
+  }
+
   const handleScan = async () => {
     if (!scanFile) return
     setIsScanning(true)
@@ -940,6 +959,7 @@ export default function Home() {
           setScanFile={setScanFile}
           onScan={handleScan}
           isScanning={isScanning}
+          onClearSearch={handleClearSearch}
         />
 
         {/* Scan Results */}

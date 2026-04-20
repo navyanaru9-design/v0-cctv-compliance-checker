@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 import useSWR from 'swr'
+import { certifiedDevicesList } from '@/lib/devices'
 import { Search, Shield, ShieldCheck, ShieldX, AlertTriangle, CheckCircle2, XCircle, Database, Camera, MessageSquare, X, Send, UploadCloud, LogOut, User, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useSession, signIn, signOut } from "next-auth/react"
@@ -869,10 +870,8 @@ export default function Home() {
   const [isScanning, setIsScanning] = useState(false)
   const [scanResult, setScanResult] = useState<ScanResponse | null>(null)
 
-  const { data: devicesData, isLoading: isLoadingDevices } = useSWR<DevicesResponse>(
-    '/api/devices',
-    fetcher
-  )
+  const devicesData = { devices: certifiedDevicesList, total: certifiedDevicesList.length }
+  const isLoadingDevices = false
 
   const { data: searchResults, isLoading: isSearching } = useSWR<CheckResponse>(
     searchTerm.length >= 2 ? `/api/check?query=${encodeURIComponent(searchTerm)}` : null,

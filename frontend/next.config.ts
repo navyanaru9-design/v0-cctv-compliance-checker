@@ -7,20 +7,8 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [
       {
-        source: '/api/devices',
-        destination: 'https://v0-cctv-compliance-checker.onrender.com/devices',
-      },
-      {
-        source: '/api/check',
-        destination: 'https://v0-cctv-compliance-checker.onrender.com/check',
-      },
-      {
-        source: '/api/stats',
-        destination: 'https://v0-cctv-compliance-checker.onrender.com/stats',
-      },
-      {
-        source: '/api/scan',
-        destination: 'https://v0-cctv-compliance-checker.onrender.com/scan',
+        source: '/api/:path*',
+        destination: 'http://127.0.0.1:5000/:path*',
       },
     ]
   },

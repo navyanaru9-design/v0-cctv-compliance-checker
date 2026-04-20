@@ -36,7 +36,7 @@ def init_db():
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             brand TEXT NOT NULL,
             model TEXT NOT NULL,
-            certificate_number TEXT UNIQUE NOT NULL,
+            certificate_number TEXT NOT NULL,
             category TEXT NOT NULL,
             valid_until TEXT NOT NULL,
             certified INTEGER DEFAULT 1,

@@ -44,6 +44,17 @@ interface ScanResponse {
   category?: string
 }
 
+interface HistoryItem {
+  id: string
+  type: 'scan' | 'search'
+  query?: string
+  brand?: string
+  model?: string
+  certificate_number?: string
+  status: 'Certified' | 'Not Certified' | 'Error'
+  timestamp: number
+}
+
 const fetcher = (url: string) => fetch(url).then(res => res.json())
 
 function Navbar({ forcedLogin = false }: { forcedLogin?: boolean }) {
@@ -105,8 +116,12 @@ function Navbar({ forcedLogin = false }: { forcedLogin?: boolean }) {
       </header>
 
       {isLoginVisible && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background/80 backdrop-blur-sm p-4">
-          <Card className="w-full max-w-md shadow-xl overflow-hidden border-2 border-primary/20">
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-cover bg-center"
+          style={{ backgroundImage: "url('https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=1920&q=80')" }}
+        >
+          <div className="absolute inset-0 bg-background/60 backdrop-blur-sm"></div>
+          <Card className="w-full max-w-md shadow-2xl overflow-hidden border-2 border-primary/20 relative z-10">
             <CardHeader className="flex flex-row items-center justify-between p-4 bg-primary text-primary-foreground space-y-0">
               <CardTitle className="text-lg font-semibold flex items-center gap-2">
                 <Shield className="size-5" /> Login
@@ -431,6 +446,14 @@ function HeroSection({
   )
 }
 
+const getAlternatives = (category?: string) => {
+  let alts = certifiedDevicesList.filter(d => d.certified && d.category === category);
+  if (alts.length < 3) {
+    alts = [...alts, ...certifiedDevicesList.filter(d => d.certified && !alts.includes(d))];
+  }
+  return alts.slice(0, 3);
+}
+
 function ResultCard({ results, query }: { results: Device[], query: string }) {
   if (results.length === 0) {
     return (
@@ -525,6 +548,54 @@ function ResultCard({ results, query }: { results: Device[], query: string }) {
                 <p className="text-sm font-medium text-muted-foreground">Category</p>
                 <Badge variant="outline" className="mt-1">{device.category}</Badge>
               </div>
+            </div>
+
+            <div className="mt-6 pt-6 border-t border-border/50">
+              {device.certified ? (
+                <div className="space-y-2 text-sm text-success">
+                  <div className="flex items-start gap-2">
+                    <CheckCircle2 className="size-4 mt-0.5 shrink-0" />
+                    <p>This device is compliant with BIS/STQC regulations</p>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <CheckCircle2 className="size-4 mt-0.5 shrink-0" />
+                    <p>It can be legally sold and used in India</p>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <CheckCircle2 className="size-4 mt-0.5 shrink-0" />
+                    <p>Certification is valid until {new Date(device.valid_until).toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-6">
+                  <div className="space-y-2 text-sm text-destructive">
+                    <div className="flex items-start gap-2">
+                      <AlertTriangle className="size-4 mt-0.5 shrink-0" />
+                      <p className="font-medium">This device is not compliant</p>
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <AlertTriangle className="size-4 mt-0.5 shrink-0" />
+                      <p className="font-medium">Selling after April 1, 2026 may be illegal</p>
+                    </div>
+                  </div>
+                  
+                  <div className="pt-4 border-t border-destructive/20">
+                    <h4 className="font-semibold text-foreground mb-3 flex items-center gap-2">
+                      <ShieldCheck className="size-4 text-success" /> 
+                      Suggested Alternatives
+                    </h4>
+                    <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
+                      {getAlternatives(device.category).map((alt) => (
+                        <div key={alt.id} className="bg-background rounded-md p-3 border shadow-sm">
+                          <p className="font-semibold text-sm">{alt.brand}</p>
+                          <p className="text-xs text-muted-foreground truncate" title={alt.model}>{alt.model}</p>
+                          <Badge variant="outline" className="mt-2 text-[10px] h-5 px-1">{alt.category}</Badge>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -637,6 +708,56 @@ function ScanResultCard({ result }: { result: ScanResponse }) {
                 )}
               </div>
             )}
+
+            <div className="mt-6 pt-6 border-t border-border/50">
+              {isCertified ? (
+                <div className="space-y-2 text-sm text-success">
+                  <div className="flex items-start gap-2">
+                    <CheckCircle2 className="size-4 mt-0.5 shrink-0" />
+                    <p>This device is compliant with BIS/STQC regulations</p>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <CheckCircle2 className="size-4 mt-0.5 shrink-0" />
+                    <p>It can be legally sold and used in India</p>
+                  </div>
+                  {result.valid_until && (
+                    <div className="flex items-start gap-2">
+                      <CheckCircle2 className="size-4 mt-0.5 shrink-0" />
+                      <p>Certification is valid until {new Date(result.valid_until).toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-6">
+                  <div className="space-y-2 text-sm text-destructive">
+                    <div className="flex items-start gap-2">
+                      <AlertTriangle className="size-4 mt-0.5 shrink-0" />
+                      <p className="font-medium">This device is not compliant</p>
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <AlertTriangle className="size-4 mt-0.5 shrink-0" />
+                      <p className="font-medium">Selling after April 1, 2026 may be illegal</p>
+                    </div>
+                  </div>
+                  
+                  <div className="pt-4 border-t border-destructive/20">
+                    <h4 className="font-semibold text-foreground mb-3 flex items-center gap-2">
+                      <ShieldCheck className="size-4 text-success" /> 
+                      Suggested Alternatives
+                    </h4>
+                    <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
+                      {getAlternatives(result.category).map((alt) => (
+                        <div key={alt.id} className="bg-background rounded-md p-3 border shadow-sm">
+                          <p className="font-semibold text-sm">{alt.brand}</p>
+                          <p className="text-xs text-muted-foreground truncate" title={alt.model}>{alt.model}</p>
+                          <Badge variant="outline" className="mt-2 text-[10px] h-5 px-1">{alt.category}</Badge>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -644,7 +765,16 @@ function ScanResultCard({ result }: { result: ScanResponse }) {
   )
 }
 
-function DevicesTable({ devices, isLoading }: { devices: Device[], isLoading: boolean }) {
+const getDeviceImage = (category: string) => {
+  const cat = (category || '').toLowerCase();
+  if (cat.includes('dome')) return 'https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=100&q=80';
+  if (cat.includes('bullet') || cat.includes('box')) return 'https://images.unsplash.com/photo-1589505705336-056ba483b879?auto=format&fit=crop&w=100&q=80';
+  if (cat.includes('ptz')) return 'https://images.unsplash.com/photo-1510060950346-6014e36511b8?auto=format&fit=crop&w=100&q=80';
+  if (cat.includes('nvr') || cat.includes('dvr')) return 'https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=100&q=80';
+  return 'https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=100&q=80';
+}
+
+function DevicesTable({ devices, isLoading, onDeviceClick }: { devices: Device[], isLoading: boolean, onDeviceClick?: (device: Device) => void }) {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -660,7 +790,7 @@ function DevicesTable({ devices, isLoading }: { devices: Device[], isLoading: bo
         <TableHeader>
           <TableRow className="bg-muted/50">
             <TableHead>Status</TableHead>
-            <TableHead>Brand</TableHead>
+            <TableHead>Brand & Image</TableHead>
             <TableHead>Model</TableHead>
             <TableHead className="hidden md:table-cell">Certificate No.</TableHead>
             <TableHead className="hidden lg:table-cell">Category</TableHead>
@@ -669,7 +799,11 @@ function DevicesTable({ devices, isLoading }: { devices: Device[], isLoading: bo
         </TableHeader>
         <TableBody>
           {devices.map((device) => (
-            <TableRow key={device.id}>
+            <TableRow 
+              key={device.id} 
+              onClick={() => onDeviceClick && onDeviceClick(device)}
+              className={onDeviceClick ? "cursor-pointer hover:bg-muted/50 transition-colors" : ""}
+            >
               <TableCell>
                 {device.certified ? (
                   <Badge className="bg-success text-success-foreground">
@@ -683,7 +817,14 @@ function DevicesTable({ devices, isLoading }: { devices: Device[], isLoading: bo
                   </Badge>
                 )}
               </TableCell>
-              <TableCell className="font-medium">{device.brand}</TableCell>
+              <TableCell>
+                <div className="flex items-center gap-3">
+                  <div className="size-10 rounded-md overflow-hidden bg-muted flex-shrink-0 border">
+                    <img src={getDeviceImage(device.category)} alt={device.category} className="w-full h-full object-cover" />
+                  </div>
+                  <span className="font-medium">{device.brand}</span>
+                </div>
+              </TableCell>
               <TableCell className="font-mono text-sm">{device.model}</TableCell>
               <TableCell className="hidden font-mono text-sm md:table-cell">
                 {device.certificate_number}
@@ -738,17 +879,116 @@ function Footer() {
   )
 }
 
+function HistorySection({ history, onClear, onItemClick }: { history: HistoryItem[], onClear: () => void, onItemClick: (item: HistoryItem) => void }) {
+  const { data: session } = useSession()
+
+  if (history.length === 0) return null
+
+  return (
+    <section className="py-12 border-t bg-muted/10">
+      <div className="container mx-auto px-4">
+        <div className="mb-6 flex items-center justify-between">
+          <div>
+            <h2 className="text-2xl font-bold flex items-center gap-2">
+              <Database className="size-6 text-primary" />
+              Your Scan & Check History
+            </h2>
+            <p className="text-muted-foreground mt-1">
+              Devices checked by {session?.user?.name || 'you'}
+            </p>
+          </div>
+          <Button variant="outline" size="sm" onClick={onClear} className="text-destructive hover:bg-destructive/10 hover:text-destructive">
+            Clear History
+          </Button>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {history.map((item) => (
+            <Card 
+              key={item.id} 
+              className="relative overflow-hidden cursor-pointer hover:shadow-md transition-shadow group"
+              onClick={() => onItemClick(item)}
+            >
+              <div className={`absolute top-0 left-0 w-1 h-full ${item.status === 'Certified' ? 'bg-success' : item.status === 'Error' ? 'bg-muted-foreground' : 'bg-destructive'} group-hover:w-2 transition-all`} />
+              <CardContent className="p-4 pl-5">
+                <div className="flex justify-between items-start mb-2">
+                  <Badge variant="outline" className="text-xs">
+                    {item.type === 'scan' ? <Camera className="size-3 mr-1" /> : <Search className="size-3 mr-1" />}
+                    {item.type === 'scan' ? 'Scanned' : 'Searched'}
+                  </Badge>
+                  <span className="text-xs text-muted-foreground">
+                    {new Date(item.timestamp).toLocaleString()}
+                  </span>
+                </div>
+
+                {item.query && (
+                  <p className="text-sm font-medium mb-1">Query: "{item.query}"</p>
+                )}
+
+                {item.brand || item.model ? (
+                  <div className="mb-2">
+                    <p className="font-semibold text-lg">{item.brand || 'Unknown Brand'} {item.model || ''}</p>
+                    {item.certificate_number && (
+                      <p className="text-xs font-mono text-muted-foreground mt-1">Cert: {item.certificate_number}</p>
+                    )}
+                  </div>
+                ) : (
+                  <p className="font-medium text-muted-foreground mb-2 italic">Device details not identified</p>
+                )}
+
+                <Badge
+                  variant={item.status === 'Certified' ? 'default' : item.status === 'Error' ? 'secondary' : 'destructive'}
+                  className={item.status === 'Certified' ? 'bg-success/10 text-success hover:bg-success/20 border-success/20' : item.status === 'Error' ? '' : 'bg-destructive/10 text-destructive hover:bg-destructive/20 border-destructive/20'}
+                >
+                  {item.status}
+                </Badge>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
 function ChatbotWidget() {
   const [isOpen, setIsOpen] = useState(false)
   const [messages, setMessages] = useState<{ role: string, text: string }[]>([])
   const [input, setInput] = useState('')
   const [isLoading, setIsLoading] = useState(false)
+  const [language, setLanguage] = useState('English')
 
-  const suggestedQuestions = [
-    "What is BIS certification?",
-    "Which CCTV brands are certified?",
-    "How to check my camera model?",
-  ]
+  const translations: Record<string, { greeting: string, suggestions: string[], placeholder: string }> = {
+    English: {
+      greeting: "Hi! Ask me anything about CCTV cameras or BIS certification.",
+      suggestions: [
+        "What is BIS certification?",
+        "Which CCTV brands are certified?",
+        "How to check my camera model?",
+      ],
+      placeholder: "Type your message..."
+    },
+    Hindi: {
+      greeting: "नमस्ते! सीसीटीवी कैमरे या बीआईएस प्रमाणीकरण के बारे में कुछ भी पूछें।",
+      suggestions: [
+        "बीआईएस प्रमाणीकरण क्या है?",
+        "कौन से सीसीटीवी ब्रांड प्रमाणित हैं?",
+        "अपने कैमरा मॉडल की जांच कैसे करें?",
+      ],
+      placeholder: "अपना संदेश लिखें..."
+    },
+    Telugu: {
+      greeting: "నమస్కారం! సీసీటీవీ కెమెరాలు లేదా BIS సర్టిఫికేషన్ గురించి ఏదైనా అడగండి.",
+      suggestions: [
+        "BIS సర్టిఫికేషన్ అంటే ఏమిటి?",
+        "ఏ సీసీటీవీ బ్రాండ్‌లు సర్టిఫై చేయబడ్డాయి?",
+        "నా కెమెరా మోడల్‌ని ఎలా చెక్ చేయాలి?",
+      ],
+      placeholder: "మీ సందేశాన్ని టైప్ చేయండి..."
+    }
+  }
+
+  const currentLang = translations[language] || translations['English']
 
   const handleSend = async (textToSend: string) => {
     if (!textToSend.trim() || isLoading) return
@@ -771,7 +1011,7 @@ function ChatbotWidget() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           systemInstruction: {
-            parts: [{ text: "You are a helpful expert guide about CCTV cameras. Answer questions related to CCTV, models, BIS/STQC certification. Keep responses concise." }]
+            parts: [{ text: `You are a helpful expert guide about CCTV cameras. Answer questions related to CCTV, models, BIS/STQC certification. Keep responses concise. CRITICAL INSTRUCTION: You MUST reply ENTIRELY in ${language}, regardless of the language the user speaks. Translate your final response to ${language} before answering.` }]
           },
           contents: contents
         })
@@ -807,9 +1047,18 @@ function ChatbotWidget() {
         <Card className="fixed bottom-6 right-6 w-80 sm:w-96 shadow-xl z-50 flex flex-col h-[500px] max-h-[80vh]">
           <CardHeader className="p-4 border-b bg-primary text-primary-foreground rounded-t-xl flex flex-row items-center justify-between space-y-0">
             <CardTitle className="text-base font-medium flex items-center gap-2">
-              <MessageSquare className="size-4" /> CCTV Assistant
+              <MessageSquare className="size-4" /> Smart Assistant
             </CardTitle>
             <div className="flex items-center gap-1">
+              <select
+                value={language}
+                onChange={(e) => setLanguage(e.target.value)}
+                className="text-xs bg-primary-foreground/10 border-none rounded text-primary-foreground focus:ring-0 cursor-pointer p-1 mr-1"
+              >
+                <option value="English" className="text-black">English</option>
+                <option value="Hindi" className="text-black">Hindi</option>
+                <option value="Telugu" className="text-black">Telugu</option>
+              </select>
               <Button variant="ghost" size="icon" className="size-8 hover:bg-primary-foreground/10 text-primary-foreground" onClick={() => setMessages([])} title="New Chat">
                 <Plus className="size-4" />
               </Button>
@@ -822,10 +1071,10 @@ function ChatbotWidget() {
             {messages.length === 0 && (
               <div className="flex flex-col items-center gap-3 mt-4">
                 <div className="text-center text-sm text-muted-foreground mb-2">
-                  Hi! Ask me anything about CCTV cameras or BIS certification.
+                  {currentLang.greeting}
                 </div>
                 <div className="flex flex-wrap justify-center gap-2">
-                  {suggestedQuestions.map((q, idx) => (
+                  {currentLang.suggestions.map((q, idx) => (
                     <Badge
                       key={idx}
                       variant="secondary"
@@ -861,7 +1110,7 @@ function ChatbotWidget() {
               value={input}
               onChange={e => setInput(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && sendMessage()}
-              placeholder="Type your message..."
+              placeholder={currentLang.placeholder}
               className="flex-1"
             />
             <Button size="icon" onClick={sendMessage} disabled={isLoading || !input.trim()}>
@@ -876,12 +1125,50 @@ function ChatbotWidget() {
 
 export default function Home() {
   const { data: session, status } = useSession()
+  const userEmail = session?.user?.email
   const [searchQuery, setSearchQuery] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
 
   const [scanFile, setScanFile] = useState<File | null>(null)
   const [isScanning, setIsScanning] = useState(false)
   const [scanResult, setScanResult] = useState<ScanResponse | null>(null)
+
+  const [history, setHistory] = useState<HistoryItem[]>([])
+  const lastAddedSearch = useRef<string>('')
+
+  useEffect(() => {
+    if (userEmail) {
+      const stored = localStorage.getItem(`cctv_history_${userEmail}`)
+      if (stored) {
+        try {
+          setHistory(JSON.parse(stored))
+        } catch (e) { }
+      }
+    }
+  }, [userEmail])
+
+  const addToHistory = (item: Omit<HistoryItem, 'id' | 'timestamp'>) => {
+    if (!userEmail) return
+    const newItem: HistoryItem = {
+      ...item,
+      id: Math.random().toString(36).substr(2, 9),
+      timestamp: Date.now()
+    }
+    setHistory(prev => {
+      if (prev.length > 0 && prev[0].type === item.type && prev[0].query === item.query && prev[0].brand === item.brand && prev[0].model === item.model) {
+        return prev;
+      }
+      const updated = [newItem, ...prev].slice(0, 50)
+      localStorage.setItem(`cctv_history_${userEmail}`, JSON.stringify(updated))
+      return updated
+    })
+  }
+
+  const clearHistory = () => {
+    if (!userEmail) return
+    localStorage.removeItem(`cctv_history_${userEmail}`)
+    setHistory([])
+  }
 
   const devicesData = { devices: certifiedDevicesList, total: certifiedDevicesList.length }
   const isLoadingDevices = false
@@ -890,6 +1177,29 @@ export default function Home() {
     searchTerm.length >= 2 ? `/api/check?query=${encodeURIComponent(searchTerm)}` : null,
     fetcher
   )
+
+  useEffect(() => {
+    if (searchResults && searchTerm && lastAddedSearch.current !== searchTerm) {
+      lastAddedSearch.current = searchTerm
+      if (searchResults.results.length > 0) {
+        const device = searchResults.results[0]
+        addToHistory({
+          type: 'search',
+          query: searchTerm,
+          brand: device.brand,
+          model: device.model,
+          certificate_number: device.certificate_number,
+          status: device.certified ? 'Certified' : 'Not Certified'
+        })
+      } else {
+        addToHistory({
+          type: 'search',
+          query: searchTerm,
+          status: 'Not Certified'
+        })
+      }
+    }
+  }, [searchResults, searchTerm, userEmail])
 
   const handleSearch = () => {
     if (searchQuery.length >= 2) {
@@ -902,6 +1212,20 @@ export default function Home() {
     setSearchQuery('')
     setSearchTerm('')
     setScanResult(null)
+  }
+
+  const handleHistoryItemClick = (item: HistoryItem) => {
+    let query = item.query || '';
+    if (!query && (item.brand || item.model)) {
+      query = `${item.brand || ''} ${item.model || ''}`.trim();
+    }
+    
+    if (query.length >= 2) {
+      setSearchQuery(query);
+      setSearchTerm(query);
+      setScanResult(null);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   }
 
   const handleScan = async () => {
@@ -920,9 +1244,21 @@ export default function Home() {
       })
       const data = await response.json()
       setScanResult(data)
+
+      addToHistory({
+        type: 'scan',
+        brand: data.brand,
+        model: data.model,
+        certificate_number: data.certificate_number,
+        status: data.status as 'Certified' | 'Not Certified' | 'Error'
+      })
     } catch (error) {
       console.error("Scan error:", error)
       setScanResult({ status: "Error", detected_text: "Failed to connect to scanner API" })
+      addToHistory({
+        type: 'scan',
+        status: 'Error'
+      })
     } finally {
       setIsScanning(false)
     }
@@ -987,6 +1323,8 @@ export default function Home() {
           </section>
         )}
 
+        <HistorySection history={history} onClear={clearHistory} onItemClick={handleHistoryItemClick} />
+
         {/* All Certified Devices */}
         <section className="border-t py-12">
           <div className="container mx-auto px-4">
@@ -1006,6 +1344,13 @@ export default function Home() {
             <DevicesTable
               devices={devicesData?.devices || []}
               isLoading={isLoadingDevices}
+              onDeviceClick={(device) => {
+                const query = `${device.brand} ${device.model}`.trim();
+                setSearchQuery(query);
+                setSearchTerm(query);
+                setScanResult(null);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
             />
           </div>
         </section>

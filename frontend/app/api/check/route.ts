@@ -10,11 +10,11 @@ export async function GET(request: Request) {
   }
 
   const q = query.trim().toLowerCase();
-  const results = certifiedDevicesList.filter(d => 
-    d.brand.toLowerCase().includes(q) ||
-    d.model.toLowerCase().includes(q) ||
-    d.certificate_number.toLowerCase().includes(q)
-  );
+  const terms = q.split(/\s+/);
+  const results = certifiedDevicesList.filter(d => {
+    const combined = `${d.brand} ${d.model} ${d.certificate_number} ${d.category}`.toLowerCase();
+    return terms.every(term => combined.includes(term));
+  });
 
   return NextResponse.json({
     results,

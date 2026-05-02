@@ -3,6 +3,8 @@
 import { useState, useRef, useEffect } from 'react'
 import useSWR from 'swr'
 import { certifiedDevicesList } from '@/lib/devices'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { Search, Shield, ShieldCheck, ShieldX, AlertTriangle, CheckCircle2, XCircle, Database, Camera, MessageSquare, X, Send, UploadCloud, LogOut, User, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useSession, signIn, signOut } from "next-auth/react"
@@ -521,32 +523,44 @@ function ResultCard({ results, query }: { results: Device[], query: string }) {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Brand</p>
-                <p className="text-base font-semibold">{device.brand}</p>
-              </div>
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Model</p>
-                <p className="text-base font-semibold">{device.model}</p>
-              </div>
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Certificate Number</p>
-                <p className="text-base font-semibold font-mono">{device.certificate_number}</p>
-              </div>
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Valid Until</p>
-                <p className="text-base font-semibold">
-                  {new Date(device.valid_until).toLocaleDateString('en-IN', {
-                    year: 'numeric',
-                    month: 'long',
-                    day: 'numeric'
-                  })}
-                </p>
-              </div>
-              <div className="sm:col-span-2 lg:col-span-4">
-                <p className="text-sm font-medium text-muted-foreground">Category</p>
-                <Badge variant="outline" className="mt-1">{device.category}</Badge>
+            <div className="flex flex-col sm:flex-row gap-6">
+              <Link href={`/device/${device.id}`} className="shrink-0 group cursor-pointer block w-full sm:w-auto">
+                <div className="h-48 sm:h-32 sm:w-32 rounded-lg border bg-muted overflow-hidden relative">
+                  <img src={getDeviceImage(device.category)} alt={device.category} className="w-full h-full object-cover transition-transform group-hover:scale-105" />
+                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors" />
+                </div>
+              </Link>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 flex-1">
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Brand</p>
+                  <p className="text-base font-semibold">
+                    <Link href={`/device/${device.id}`} className="hover:underline">{device.brand}</Link>
+                  </p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Model</p>
+                  <p className="text-base font-semibold">
+                    <Link href={`/device/${device.id}`} className="hover:underline">{device.model}</Link>
+                  </p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Certificate Number</p>
+                  <p className="text-base font-semibold font-mono">{device.certificate_number}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Valid Until</p>
+                  <p className="text-base font-semibold">
+                    {new Date(device.valid_until).toLocaleDateString('en-IN', {
+                      year: 'numeric',
+                      month: 'long',
+                      day: 'numeric'
+                    })}
+                  </p>
+                </div>
+                <div className="sm:col-span-2 lg:col-span-3">
+                  <p className="text-sm font-medium text-muted-foreground">Category</p>
+                  <Badge variant="outline" className="mt-1">{device.category}</Badge>
+                </div>
               </div>
             </div>
 
@@ -607,6 +621,7 @@ function ResultCard({ results, query }: { results: Device[], query: string }) {
 function ScanResultCard({ result }: { result: ScanResponse }) {
   const isCertified = result.status === "Certified"
   const isError = result.status === "Error"
+  const matchedDevice = isCertified ? certifiedDevicesList.find(d => d.brand === result.brand && d.model === result.model) : null;
 
   if (isError) {
     return (
@@ -669,43 +684,69 @@ function ScanResultCard({ result }: { result: ScanResponse }) {
             )}
 
             {isCertified && (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 pt-2">
-                {result.brand && (
-                  <div>
-                    <p className="text-sm font-medium text-muted-foreground">Brand</p>
-                    <p className="text-base font-semibold">{result.brand}</p>
-                  </div>
-                )}
-                {result.model && (
-                  <div>
-                    <p className="text-sm font-medium text-muted-foreground">Model</p>
-                    <p className="text-base font-semibold">{result.model}</p>
-                  </div>
-                )}
-                {result.certificate_number && (
-                  <div>
-                    <p className="text-sm font-medium text-muted-foreground">Certificate No.</p>
-                    <p className="text-base font-semibold font-mono">{result.certificate_number}</p>
-                  </div>
-                )}
-                {result.valid_until && (
-                  <div>
-                    <p className="text-sm font-medium text-muted-foreground">Valid Until</p>
-                    <p className="text-base font-semibold">
-                      {new Date(result.valid_until).toLocaleDateString('en-IN', {
-                        year: 'numeric',
-                        month: 'long',
-                        day: 'numeric'
-                      })}
-                    </p>
-                  </div>
-                )}
+              <div className="flex flex-col sm:flex-row gap-6 pt-2">
                 {result.category && (
-                  <div className="sm:col-span-2 lg:col-span-4">
-                    <p className="text-sm font-medium text-muted-foreground">Category</p>
-                    <Badge variant="outline" className="mt-1">{result.category}</Badge>
+                  <div className="shrink-0 w-full sm:w-auto">
+                    {matchedDevice ? (
+                      <Link href={`/device/${matchedDevice.id}`} className="group cursor-pointer block">
+                        <div className="h-48 sm:h-32 sm:w-32 rounded-lg border bg-muted overflow-hidden relative">
+                          <img src={getDeviceImage(result.category)} alt={result.category} className="w-full h-full object-cover transition-transform group-hover:scale-105" />
+                          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors" />
+                        </div>
+                      </Link>
+                    ) : (
+                      <div className="h-48 sm:h-32 sm:w-32 rounded-lg border bg-muted overflow-hidden">
+                        <img src={getDeviceImage(result.category)} alt={result.category} className="w-full h-full object-cover" />
+                      </div>
+                    )}
                   </div>
                 )}
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 flex-1">
+                  {result.brand && (
+                    <div>
+                      <p className="text-sm font-medium text-muted-foreground">Brand</p>
+                      <p className="text-base font-semibold">
+                        {matchedDevice ? (
+                          <Link href={`/device/${matchedDevice.id}`} className="hover:underline">{result.brand}</Link>
+                        ) : result.brand}
+                      </p>
+                    </div>
+                  )}
+                  {result.model && (
+                    <div>
+                      <p className="text-sm font-medium text-muted-foreground">Model</p>
+                      <p className="text-base font-semibold">
+                        {matchedDevice ? (
+                          <Link href={`/device/${matchedDevice.id}`} className="hover:underline">{result.model}</Link>
+                        ) : result.model}
+                      </p>
+                    </div>
+                  )}
+                  {result.certificate_number && (
+                    <div>
+                      <p className="text-sm font-medium text-muted-foreground">Certificate No.</p>
+                      <p className="text-base font-semibold font-mono">{result.certificate_number}</p>
+                    </div>
+                  )}
+                  {result.valid_until && (
+                    <div>
+                      <p className="text-sm font-medium text-muted-foreground">Valid Until</p>
+                      <p className="text-base font-semibold">
+                        {new Date(result.valid_until).toLocaleDateString('en-IN', {
+                          year: 'numeric',
+                          month: 'long',
+                          day: 'numeric'
+                        })}
+                      </p>
+                    </div>
+                  )}
+                  {result.category && (
+                    <div className="sm:col-span-2 lg:col-span-3">
+                      <p className="text-sm font-medium text-muted-foreground">Category</p>
+                      <Badge variant="outline" className="mt-1">{result.category}</Badge>
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 
@@ -819,10 +860,22 @@ function DevicesTable({ devices, isLoading, onDeviceClick }: { devices: Device[]
               </TableCell>
               <TableCell>
                 <div className="flex items-center gap-3">
-                  <div className="size-10 rounded-md overflow-hidden bg-muted flex-shrink-0 border">
+                  <Link 
+                    href={`/device/${device.id}`} 
+                    className="size-10 rounded-md overflow-hidden bg-muted flex-shrink-0 border hover:opacity-80 transition-opacity block cursor-pointer"
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     <img src={getDeviceImage(device.category)} alt={device.category} className="w-full h-full object-cover" />
-                  </div>
-                  <span className="font-medium">{device.brand}</span>
+                  </Link>
+                  <span className="font-medium">
+                    <Link 
+                      href={`/device/${device.id}`} 
+                      className="hover:underline cursor-pointer"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {device.brand}
+                    </Link>
+                  </span>
                 </div>
               </TableCell>
               <TableCell className="font-mono text-sm">{device.model}</TableCell>
@@ -1126,6 +1179,7 @@ function ChatbotWidget() {
 export default function Home() {
   const { data: session, status } = useSession()
   const userEmail = session?.user?.email
+  const router = useRouter()
   const [searchQuery, setSearchQuery] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
 
@@ -1345,11 +1399,7 @@ export default function Home() {
               devices={devicesData?.devices || []}
               isLoading={isLoadingDevices}
               onDeviceClick={(device) => {
-                const query = `${device.brand} ${device.model}`.trim();
-                setSearchQuery(query);
-                setSearchTerm(query);
-                setScanResult(null);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+                router.push(`/device/${device.id}`)
               }}
             />
           </div>
